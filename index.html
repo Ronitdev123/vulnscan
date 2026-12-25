@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Header Check: mini vulnerability scanner</title>
+<style>
+:root{--bg:#f3f6fa;--ink:#14243b;--box:#fff;--line:#b9c6d8;--btn:#1f5fbf}
+@media (prefers-color-scheme:dark){:root{--bg:#101a2b;--ink:#e4ecf7;--box:#18253a;--line:#3b4d6b;--btn:#3b7be0;color-scheme:dark}}
+body{margin:0 auto;max-width:44rem;padding:1.5rem;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+textarea{box-sizing:border-box;width:100%;min-height:12rem;padding:.75rem;background:var(--box);color:var(--ink);border:1px solid var(--line);font:.9rem monospace}
+button{margin:.5rem .5rem 0 0;padding:.6rem 1rem;border:0;border-radius:4px;background:var(--btn);color:#fff;font:inherit;cursor:pointer}
+li{background:var(--box);margin:.5rem 0;padding:.5rem .75rem;border-left:6px solid #888;list-style:none;overflow-wrap:anywhere}
+ul{padding:0}.High{border-color:#c62828}.Medium{border-color:#e08a00}.Low{border-color:#2e7d32}
+</style>
+</head>
+<body>
+<h1>Header Check</h1>
+<p>Paste a website’s HTTP response headers to find weak settings and old versions. Everything runs in your browser.</p>
+<p>To get headers: press F12, open Network, reload, click the first request and copy its response headers. Or run <code>curl -I https://your-site</code>.</p>
+<label for="in">Response headers</label>
+<textarea id="in"></textarea>
+<button id="go">Check headers</button><button id="demo">Load sample</button>
+<p id="sum" role="status"></p>
+<ul id="out"></ul>
+<p>This checks headers only, not ports. For port scanning, run <code>vulnscan.py</code> from this repository on a system you have permission to test.</p>
+<script>
+const box = document.getElementById('in');
+const baselines = {OpenSSH:'9.8', nginx:'1.28', Apache:'2.4.62', PHP:'8.3'};
+const required = {'content-security-policy':'Medium','strict-transport-security':'Medium',
+  'x-content-type-options':'Low','x-frame-options':'Low','referrer-policy':'Low'};
+
+function older(a, b){
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++){
+    if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) < (y[i]||0);
+  }
+  return false;
+}
+
+// Lines split by ":" or, as some browsers copy them, name and value on separate lines
+function parse(text){
+  const lines = text.split('\n').map(s => s.trim()).filter(Boolean), list = [];
+  for (let i = 0; i < lines.length; i++){
+    const m = lines[i].match(/^([\w-]+):\s*(.*)$/);
+    if (m && m[2]) list.push([m[1].toLowerCase(), m[2]]);
+    else if (/^[\w-]+:?$/.test(lines[i]) && lines[i+1])
+      list.push([lines[i].replace(':','').toLowerCase(), lines[++i]]);
+  }
+  return list;
+}
+
+function check(){
+  const headers = parse(box.value), found = [];
+  const out = document.getElementById('out'), sum = document.getElementById('sum');
+  out.textContent = '';
+  if (!headers.length){ sum.textContent = 'No headers found. Paste lines like “server: nginx/1.18.0”.'; return; }
+  const names = headers.map(h => h[0]);
+  for (const [h, sev] of Object.entries(required))
+    if (!names.includes(h)) found.push([sev, 'Missing header: ' + h]);
+  for (const [name, value] of headers){
+    if (name === 'server' || name === 'x-powered-by'){
+      if (/\d+\.\d+/.test(value)) found.push(['Low', 'Version disclosed: ' + value]);
+      for (const [soft, min] of Object.entries(baselines)){
+        const m = value.match(new RegExp(soft + '[/ _](\\d+(?:\\.\\d+)+)', 'i'));
+        if (m && older(m[1], min)) found.push(['High', soft + ' ' + m[1] + ' is below baseline ' + min]);
+      }
+    }
+    if (name === 'set-cookie'){
+      const flags = value.toLowerCase().split(';').slice(1).map(s => s.split('=')[0].trim());
+      const missing = ['secure','httponly','samesite'].filter(f => !flags.includes(f));
+      if (missing.length) found.push(['Medium', 'Cookie ' + value.split('=')[0] + ' lacks ' + missing.join(', ')]);
+    }
+  }
+  const order = ['High','Medium','Low'];
+  found.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+  sum.textContent = found.length ? found.length + ' issues found' : 'No issues found by these checks.';
+  for (const [sev, msg] of found){
+    const li = document.createElement('li');
+    li.className = sev;
+    li.textContent = sev + ': ' + msg;
+    out.appendChild(li);
+  }
+}
+
+document.getElementById('go').onclick = check;
+document.getElementById('demo').onclick = () => {
+  box.value = 'server: nginx/1.18.0\nx-powered-by: PHP/7.4.3\nset-cookie: session=abc123; Path=/';
+  check();
+};
+</script>
+</body>
+</html>

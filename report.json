@@ -1,0 +1,50 @@
+{
+  "target": "127.0.0.1",
+  "open_ports": [
+    8000
+  ],
+  "findings": [
+    {
+      "severity": "Medium",
+      "port": 8000,
+      "issue": "Web service answers over plain HTTP",
+      "fix": "Redirect to HTTPS"
+    },
+    {
+      "severity": "Medium",
+      "port": 8000,
+      "issue": "Missing Content-Security-Policy header",
+      "fix": "Set Content-Security-Policy"
+    },
+    {
+      "severity": "Medium",
+      "port": 8000,
+      "issue": "Directory listing enabled",
+      "fix": "Block access in server config"
+    },
+    {
+      "severity": "Low",
+      "port": 8000,
+      "issue": "Version disclosed: SimpleHTTP/0.6 Python/3.14.7",
+      "fix": "Hide version headers"
+    },
+    {
+      "severity": "Low",
+      "port": 8000,
+      "issue": "Missing X-Content-Type-Options header",
+      "fix": "Set X-Content-Type-Options"
+    },
+    {
+      "severity": "Low",
+      "port": 8000,
+      "issue": "Missing X-Frame-Options header",
+      "fix": "Set X-Frame-Options"
+    },
+    {
+      "severity": "Low",
+      "port": 8000,
+      "issue": "Missing Referrer-Policy header",
+      "fix": "Set Referrer-Policy"
+    }
+  ]
+}
