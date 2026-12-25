@@ -10,7 +10,7 @@ Warning: Scan only systems you own or have written permission to test.
 
 Use the website (no installation)
 
-Open https://YOUR-USERNAME.github.io/vulnscan/, click Load sample to try it, or paste your own response headers and click Check headers. The website does not scan ports.
+Open https://ronitdev123.github.io/vulnscan/, click Load sample to try it, or paste your own response headers and click Check headers. The website does not scan ports.
 
 Run the scanner
 
